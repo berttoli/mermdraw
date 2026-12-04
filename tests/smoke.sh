@@ -283,7 +283,7 @@ for _ in $(seq 1 100); do
 done
 
 expect "serves the editor" "$(curl -fs "$U/")" "<title>mermdraw</title>"
-for a in app.js model.js canvas.js flags.js icons.js app.css; do
+for a in app.js model.js canvas.js export.js flags.js icons.js app.css; do
   [[ "$(status GET "$U/$a")" == 200 ]] || fail "asset /$a"
 done
 pass "serves every web module"

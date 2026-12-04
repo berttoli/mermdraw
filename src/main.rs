@@ -64,6 +64,13 @@ const ASSETS: &[Asset] = &[
         gzipped: false,
     },
     Asset {
+        path: "/export.js",
+        file: "export.js",
+        mime: "text/javascript; charset=utf-8",
+        body: include_bytes!("../web/export.js"),
+        gzipped: false,
+    },
+    Asset {
         path: "/flags.js",
         file: "flags.js",
         mime: "text/javascript; charset=utf-8",

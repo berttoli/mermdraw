@@ -236,6 +236,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .palette .pi svg .sh-faint { opacity: 0.6; }
 .palette .pi .glyph { font: 600 15px var(--font); color: var(--fg); }
 .palette .sep { height: 1px; flex: none; background: var(--line); margin: 4px 6px; }
+.canvas-export { position: absolute; right: 12px; top: 12px; z-index: 2; padding: 4px; background: var(--panel); border-radius: 10px; box-shadow: var(--island); }
+.canvas-export, .preview-export { display: flex; gap: 4px; }
 .zoom { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; gap: 2px; padding: 4px; background: var(--panel); border-radius: 12px; box-shadow: var(--island); }
 .zoom button { min-width: 32px; height: 32px; padding: 0 8px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-size: 15px; transition: background 0.12s; }
 .zoom button:hover { background: var(--hover); }
