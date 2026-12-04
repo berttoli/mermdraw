@@ -5,6 +5,7 @@ import * as M from './model.js';
 import { Canvas, shapeMarkup, labelToEditor, editorToLabel } from './canvas.js';
 import { FLAGS, flag, flagSource, inheritedFlag, initFlags, onFlags, setFlag } from './flags.js';
 import { IconStore, prettyIconName } from './icons.js';
+import { canvasSnapshot, previewSnapshot, rasterize, downloadBlob } from './export.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -508,35 +509,86 @@ function setupMermaid() {
 
 let pvTimer = 0;
 let pvSeq = 0;
+let previewJob;
+let renderedPreview;
 function schedulePreview() {
   clearTimeout(pvTimer);
   pvTimer = setTimeout(renderPreview, 180);
 }
 
-async function renderPreview() {
-  const eff = $('#stage').className;
-  if (!/view-(split|preview)/.test(eff)) return;
-  const seq = ++pvSeq;
+function currentPreviewKey() {
+  return JSON.stringify([S.path, S.index, S.src, isDark()]);
+}
+
+function renderCurrentPreview(key) {
+  if (previewJob?.key === key) return previewJob.promise;
   const src = previewSource(S.src);
+  const id = `mermdraw-pv-${++pvSeq}`;
+  const promise = Promise.resolve().then(() => mermaid.render(id, src)).finally(() => {
+    document.getElementById('d' + id)?.remove();
+  });
+  const job = { key, promise };
+  previewJob = job;
+  promise.catch(() => { if (previewJob === job) previewJob = null; });
+  return promise;
+}
+
+async function renderPreview() {
+  if (!/view-(split|preview)/.test($('#stage').className)) return;
+  const key = currentPreviewKey();
+  const host = $('#preview');
   const err = $('#pv-err');
-  if (!src.trim()) {
-    $('#preview').innerHTML = '';
+  if (!S.src.trim()) {
+    host.replaceChildren();
+    renderedPreview = null;
     err.hidden = true;
     return;
   }
-  const id = `mermdraw-pv-${seq}`;
+  if (renderedPreview?.key === key && host.contains(renderedPreview.svg)) return;
   try {
-    const { svg } = await mermaid.render(id, src);
-    if (seq !== pvSeq) return;
-    $('#preview').innerHTML = svg;
+    const { svg } = await renderCurrentPreview(key);
+    if (key !== currentPreviewKey()) return;
+    host.innerHTML = svg;
+    renderedPreview = { key, svg: host.querySelector('svg') };
     err.hidden = true;
   } catch (e) {
-    if (seq !== pvSeq) return;
+    if (key !== currentPreviewKey()) return;
+    host.replaceChildren();
+    renderedPreview = null;
     err.textContent = String(e?.message || e).split('\n').slice(0, 6).join('\n');
     err.hidden = false;
+  }
+}
+
+async function exportImage(button) {
+  const { export: extension, target } = button.dataset;
+  const buttons = $$('[data-export]');
+  if (!S.scan?.blocks[S.index] || !S.src.trim()) return toast('Nothing to export yet');
+  if (codeTa.value !== S.src) return toast('Finish applying the Mermaid edit, then export');
+  const stem = M.slug(currentTitle().replace(/\.(md|markdown|mmd|mermaid)$/i, '')) || 'diagram';
+  const file = `${stem}-${S.index + 1}${target === 'canvas' ? '-canvas' : ''}.${extension}`;
+  buttons.forEach((b) => (b.disabled = true));
+  try {
+    let snapshot;
+    if (target === 'canvas') {
+      if (!S.model || canvas.m !== S.model) throw new Error('The canvas is still laying out');
+      snapshot = canvasSnapshot(canvas);
+    } else {
+      const key = currentPreviewKey();
+      await renderPreview();
+      if (key !== currentPreviewKey()) throw new Error('The diagram changed. Export again.');
+      if (renderedPreview?.key !== key || !renderedPreview.svg) throw new Error('Fix the Mermaid preview before exporting');
+      if (extension === 'svg') {
+        downloadBlob(new Blob([renderedPreview.svg.outerHTML], { type: 'image/svg+xml' }), file);
+        return;
+      }
+      snapshot = previewSnapshot(renderedPreview.svg, $('#preview-wrap'));
+    }
+    downloadBlob(await rasterize(snapshot, extension === 'jpg' ? 'image/jpeg' : 'image/png'), file);
+  } catch (error) {
+    toast(error?.name === 'Error' ? error.message : 'Could not export this image in this browser');
   } finally {
-    // mermaid renders inside a temporary #d<id> container (left behind on errors)
-    document.getElementById('d' + id)?.remove();
+    buttons.forEach((b) => (b.disabled = false));
   }
 }
 
@@ -1797,17 +1849,7 @@ function bindUI() {
       document.execCommand('copy');
     }
   });
-  $('#dl-svg').addEventListener('click', () => {
-    const svg = $('#preview svg');
-    if (!svg) return toast('Nothing rendered yet');
-    const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml' });
-    const a = document.createElement('a');
-    const b = S.scan.blocks[S.index];
-    a.href = URL.createObjectURL(blob);
-    a.download = `${M.slug(b?.title || S.path.split('/').pop().replace(/\.\w+$/, '')) || 'diagram'}-${S.index + 1}.svg`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+  $$('[data-export]').forEach((button) => button.addEventListener('click', () => exportImage(button)));
   $$('.zoom button').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.z === 'fit') canvas.fit();
     else canvas.zoomAt(b.dataset.z === 'in' ? 1.2 : 1 / 1.2);

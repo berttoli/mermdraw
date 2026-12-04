@@ -61,6 +61,10 @@
         <button class="back" id="back" hidden data-tip="Back" data-key="⌘[">←<span></span></button>
         <div id="canvas" class="canvas"></div>
         <div class="seltools" id="seltools" role="toolbar" aria-label="Selection" hidden></div>
+        <div class="canvas-export" role="group" aria-label="Export canvas">
+          <button class="btn small" data-export="png" data-target="canvas" aria-label="Download canvas as PNG">PNG</button>
+          <button class="btn small" data-export="jpg" data-target="canvas" aria-label="Download canvas as JPG">JPG</button>
+        </div>
         <div class="zoom">
           <button data-z="out" data-tip="Zoom out" data-key="−" data-tip-side="top" aria-label="Zoom out">−</button>
           <button data-z="fit" id="zoom-label" data-tip="Fit to screen" data-key="0" data-tip-side="top">100%</button>
@@ -69,7 +73,7 @@
         <div class="cv-msg" id="cv-msg" hidden></div>
       </div>
       <div class="preview-wrap" id="preview-wrap">
-        <div class="pane-h">Preview <span class="muted">· what GitHub renders</span><span class="spacer"></span><button id="dl-svg" class="btn small" data-tip="Download the preview as SVG">SVG</button></div>
+        <div class="pane-h">Preview <span class="muted">· what GitHub renders</span><span class="spacer"></span><div class="preview-export" role="group" aria-label="Export preview"><button class="btn small" data-export="png" data-target="preview" aria-label="Download preview as PNG">PNG</button><button class="btn small" data-export="jpg" data-target="preview" aria-label="Download preview as JPG">JPG</button><button id="dl-svg" class="btn small" data-export="svg" data-target="preview" aria-label="Download preview as SVG">SVG</button></div></div>
         <div class="preview" id="preview"></div>
         <pre class="pv-err" id="pv-err" hidden></pre>
       </div>

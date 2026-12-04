@@ -49,7 +49,10 @@ mermdraw docs/architecture.md        # opens the editor in your browser
 - Four views: **Canvas**, **Split**, **Preview**, and **Markdown** for editing the whole file.
 - A syntax-highlighted code pane. Typing updates the canvas and preview immediately.
 - The real mermaid 12.2.0 renderer is embedded (works offline), the same version GitHub renders with, so the preview
-  shows what GitHub draws; export it as SVG.
+  shows what GitHub draws; export it as SVG, PNG, or JPG.
+- One-click **PNG** and **JPG** downloads on both the canvas and the preview. Canvas exports preserve your layout
+  and theme, fit the whole diagram, and leave out the grid and editing controls. Images are generated locally,
+  at up to 2× scale with a 2048 px long-edge cap. Use PNG for sharp text and JPG for smaller sharing files.
 - An outline of the file's headings and diagrams. Add diagrams from nine templates (flowchart, sequence, class,
   state, ER, architecture, C4, gantt, mindmap) or delete them.
 
